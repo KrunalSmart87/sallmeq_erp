@@ -48,6 +48,18 @@ app_license = "mit"
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
+# --- Item ---
+doctype_js = {"Item": "customizations/item/item.js"}
+
+doc_events = {
+	"Item": {
+		"validate": "sallmeq_customization.customizations.item.item.validate",
+		"on_update": "sallmeq_customization.customizations.item.item.on_update",
+	}
+}
+
+after_migrate = "sallmeq_customization.setup.install.after_migrate"
+
 # Svg Icons
 # ------------------
 # include app icons in desk
@@ -143,14 +155,6 @@ app_license = "mit"
 # Document Events
 # ---------------
 # Hook on document methods and events
-
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
 
 # Scheduled Tasks
 # ---------------

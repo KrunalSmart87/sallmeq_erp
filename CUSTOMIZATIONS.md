@@ -1,0 +1,3 @@
+| Screen | What | Files | Hooks | Patches |
+| --- | --- | --- | --- | --- |
+| Item | Specifications child table + default attribute rows + template-to-variant sync with migrate/patch bypass flags for non-user saves | `customizations/item/custom_fields.py`, `customizations/item/item.py`, `customizations/item/item.js`, `customizations/item/specifications_sync.py`, `setup/install.py`, `tests/test_item_specifications_sync.py` | `doctype_js["Item"]`, `doc_events["Item"]["validate"]`, `doc_events["Item"]["on_update"]`, `after_migrate` | `sallmeq_customization.patches.item.remove_type_from_specifications`, `sallmeq_customization.patches.item.backfill_default_specifications` |

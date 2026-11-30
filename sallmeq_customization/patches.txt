@@ -4,3 +4,5 @@
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
+sallmeq_customization.patches.item.remove_type_from_specifications
+sallmeq_customization.patches.item.backfill_default_specifications
