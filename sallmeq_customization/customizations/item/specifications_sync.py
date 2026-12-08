@@ -107,33 +107,12 @@ def get_template_editable_parameters(item_name: str):
 
 
 def _collect_editable_rows(doc, template_editable_map, is_variant, removed_template_parameters):
-	rows = []
 	if is_variant:
-		used_parameters = set(template_editable_map)
-		for parameter, value in template_editable_map.items():
-			rows.append({"parameter": parameter, "value": value, "is_default": 0, "attribute": None})
-
-		for row in doc.get("specifications") or []:
-			if cint(row.get("is_default")):
-				continue
-
-			parameter = cstr(row.get("parameter")).strip()
-			if (
-				not parameter
-				or parameter in used_parameters
-				or parameter in removed_template_parameters
-			):
-				continue
-
-			rows.append(
-				{
-					"parameter": parameter,
-					"value": cstr(row.get("value") or ""),
-					"is_default": 0,
-					"attribute": None,
-				}
-			)
-		return rows
+		return [
+			{"parameter": parameter, "value": value, "is_default": 0, "attribute": None}
+			for parameter, value in template_editable_map.items()
+			if parameter not in removed_template_parameters
+		]
 
 	return [
 		{"parameter": parameter, "value": value, "is_default": 0, "attribute": None}
@@ -208,7 +187,7 @@ def _assert_variant_template_rows_immutable(doc, template_editable_map):
 			continue
 		if parameter in current:
 			frappe.throw(_("Template-driven specification parameter {0} is duplicated.").format(parameter))
-		current[parameter] = cstr(row.get("value") or "")
+		current[parameter] = _specification_value(row)
 
 	for parameter in template_editable_map:
 		if current.get(parameter) != previous_editable_map.get(parameter):
@@ -236,7 +215,7 @@ def _default_rows_signature(doc):
 	return {
 		(
 			cstr(row.get("parameter")).strip(),
-			cstr(row.get("value") or ""),
+			_specification_value(row),
 			cstr(row.get("attribute") or "").strip(),
 		)
 		for row in (doc.get("specifications") or [])
@@ -271,8 +250,12 @@ def _build_editable_map(rows):
 			continue
 		if parameter in editable_rows:
 			frappe.throw(_("Editable specification parameter {0} is duplicated.").format(parameter))
-		editable_rows[parameter] = cstr(row.get("value") or "")
+		editable_rows[parameter] = _specification_value(row)
 	return editable_rows
+
+
+def _specification_value(row):
+	return cstr(row.get("value") or row.get("values") or "").strip()
 
 
 def _get_template(doc):

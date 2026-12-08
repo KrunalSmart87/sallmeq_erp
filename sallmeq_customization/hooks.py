@@ -48,14 +48,22 @@ app_license = "mit"
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
-# --- Item ---
-doctype_js = {"Item": "customizations/item/item.js"}
+# --- Item / Quotation ---
+# --- Quote Builder ---
+doctype_js = {
+	"Item": "public/js/item.js",
+	"Quotation": "customizations/quotation/quotation.js",
+}
 
 doc_events = {
 	"Item": {
 		"validate": "sallmeq_customization.customizations.item.item.validate",
 		"on_update": "sallmeq_customization.customizations.item.item.on_update",
-	}
+	},
+	"Quotation": {
+		"before_insert": "sallmeq_customization.customizations.quotation.quotation.set_default_quote_template",
+		"validate": "sallmeq_customization.customizations.quotation.quotation.validate",
+	},
 }
 
 after_migrate = "sallmeq_customization.setup.install.after_migrate"
@@ -196,6 +204,10 @@ after_migrate = "sallmeq_customization.setup.install.after_migrate"
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "sallmeq_customization.event.get_events"
 # }
+override_whitelisted_methods = {
+	"frappe.utils.print_format.download_pdf":
+		"sallmeq_customization.customizations.quotation.api.download_sales_order_pdf",
+}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,

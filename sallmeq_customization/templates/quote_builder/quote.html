@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+{% set tpl = tpl if tpl is defined else (frappe.get_doc("Quote Template", doc.quote_template) if doc.quote_template else none) %}
+{% set show_specifications = show_specifications if show_specifications is defined else (not tpl or tpl.show_specifications) %}
+{% set show_item_images = show_item_images if show_item_images is defined else (tpl and tpl.show_item_images) %}
+{% set letter_head_html = letter_head_html if letter_head_html is defined else ((frappe.get_doc("Letter Head", tpl.letter_head).content if tpl and tpl.letter_head else "") | safe) %}
+{% set intro_html = intro_html if intro_html is defined else (frappe.render_template(doc.quote_intro_override or (tpl.intro if tpl else ""), {"doc": doc}) if (doc.quote_intro_override or (tpl.intro if tpl else "")) else "") %}
+{% set terms_html = terms_html if terms_html is defined else (frappe.render_template(doc.quote_terms_override or (tpl.terms if tpl else doc.terms), {"doc": doc}) if (doc.quote_terms_override or (tpl.terms if tpl else doc.terms)) else "") %}
+{% set custom_css = custom_css if custom_css is defined else (tpl.custom_css if tpl else "") %}
+{% set net_total = net_total if net_total is defined else doc.get_formatted("net_total") %}
+{% set taxes_total = taxes_total if taxes_total is defined else doc.get_formatted("total_taxes_and_charges") %}
+{% set grand_total = grand_total if grand_total is defined else doc.get_formatted("grand_total") %}
+{% set grand_total_in_words = grand_total_in_words if grand_total_in_words is defined else (doc.in_words or frappe.utils.money_in_words(doc.grand_total, doc.currency)) %}
+<head>
+	<meta charset="utf-8">
+	<style>
+		@page { size: A4; margin: 12mm; }
+		body { font-family: Arial, sans-serif; font-size: 11pt; color: #222; }
+		.letter-head { margin-bottom: 12px; }
+		.quote-intro { margin: 12px 0 18px; }
+		table { width: 100%; border-collapse: collapse; }
+		thead { display: table-header-group; }
+		tr { page-break-inside: avoid; }
+		th { background: #172b4d; color: #fff; padding: 7px 5px; border: 1px solid #172b4d; }
+		td { padding: 7px 5px; border: 1px solid #bbb; vertical-align: top; }
+		.description { width: 42%; }
+		.item-image { max-width: 55px; max-height: 55px; margin-bottom: 5px; }
+		.specifications { margin: 4px 0 0; padding-left: 16px; }
+		.specifications li { margin: 1px 0; }
+		.text-right { text-align: right; }
+		.quote-totals { width: 46%; margin-left: auto; margin-top: 14px; }
+		.quote-totals td { border: none; }
+		.grand-total td { border-top: 2px solid #172b4d; font-weight: bold; }
+		.terms { margin-top: 22px; page-break-inside: avoid; }
+		{{ custom_css or "" }}
+	</style>
+</head>
+<body>
+	{% if letter_head_html %}
+		<div class="letter-head">{{ letter_head_html }}</div>
+	{% endif %}
+
+	<div class="quote-intro">{{ intro_html }}</div>
+
+	<table>
+		<thead>
+			<tr>
+				<th>S/N</th>
+				<th class="description">Description</th>
+				<th>Make</th>
+				<th class="text-right">Qty</th>
+				<th>UOM</th>
+				<th class="text-right">Supply Rate</th>
+				<th class="text-right">Amount</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% if quote_items is defined %}
+				{% for row in quote_items %}
+					<tr>
+						<td>{{ loop.index }}</td>
+						<td>
+							{% if show_item_images and row.item_image %}
+								<img class="item-image" src="{{ row.item_image | e }}">
+							{% endif %}
+							<strong>{{ row.item_name | e }}</strong>
+							{% if show_specifications and row.specifications %}
+								<ul class="specifications">
+									{% for specification in row.specifications %}
+										<li>{{ specification.parameter | e }}: {{ specification.value | e }}</li>
+									{% endfor %}
+								</ul>
+							{% endif %}
+						</td>
+						<td>{{ row.make | e }}</td>
+						<td class="text-right">{{ row.qty | e }}</td>
+						<td>{{ row.uom | e }}</td>
+						<td class="text-right">{{ row.supply_rate }}</td>
+						<td class="text-right">{{ row.amount }}</td>
+					</tr>
+				{% else %}
+					<tr><td colspan="7">{{ _("No items") }}</td></tr>
+				{% endfor %}
+			{% else %}
+				{% for row in doc.items %}
+					<tr>
+						<td>{{ loop.index }}</td>
+						<td>
+							{% if show_item_images and row.item_code %}
+								{% set item_image = frappe.db.get_value("Item", row.item_code, "image") %}
+								{% if item_image %}
+									<img class="item-image" src="{{ item_image | e }}">
+								{% endif %}
+							{% endif %}
+							<strong>{{ row.item_name or row.item_code | e }}</strong>
+							{% if show_specifications and row.description %}
+								<div class="specifications">{{ row.description }}</div>
+							{% endif %}
+						</td>
+						<td>{{ row.make | e }}</td>
+						<td class="text-right">{{ row.get_formatted("qty") | e }}</td>
+						<td>{{ row.uom | e }}</td>
+						<td class="text-right">{{ row.get_formatted("supply_rate") or row.get_formatted("rate") }}</td>
+						<td class="text-right">{{ row.get_formatted("amount") }}</td>
+					</tr>
+				{% else %}
+					<tr><td colspan="7">{{ _("No items") }}</td></tr>
+				{% endfor %}
+			{% endif %}
+		</tbody>
+	</table>
+
+	<table class="quote-totals">
+		<tr>
+			<td>Net Total</td>
+			<td class="text-right">{{ net_total }}</td>
+		</tr>
+		<tr>
+			<td>Taxes</td>
+			<td class="text-right">{{ taxes_total }}</td>
+		</tr>
+		<tr class="grand-total">
+			<td>Grand Total</td>
+			<td class="text-right">{{ grand_total }}</td>
+		</tr>
+		<tr>
+			<td colspan="2">{{ grand_total_in_words }}</td>
+		</tr>
+	</table>
+
+	{% if terms_html %}
+		<div class="terms">{{ terms_html }}</div>
+	{% endif %}
+</body>
+</html>

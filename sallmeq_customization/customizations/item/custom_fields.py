@@ -17,6 +17,7 @@ CUSTOM_FIELDS = {
 			"label": "Specifications",
 			"fieldtype": "Section Break",
 			"insert_after": "specifications_tab",
+			"depends_on": "",
 			"module": "Sallmeq ERP",
 		},
 		{
@@ -25,6 +26,7 @@ CUSTOM_FIELDS = {
 			"fieldtype": "Table",
 			"options": CHILD_DOCTYPE,
 			"insert_after": "specifications_section",
+			"depends_on": "",
 			"module": "Sallmeq ERP",
 		},
 	]
